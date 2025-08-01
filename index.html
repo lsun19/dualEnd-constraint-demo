@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>双端骨骼链控制系统演示 - KawaiiPhysics</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .main-content {
+            display: flex;
+            gap: 20px;
+        }
+        .canvas-container {
+            flex: 1;
+            min-width: 0;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            display: block;
+            background: linear-gradient(to bottom, #f8f8f8, #e8e8e8);
+            cursor: grab;
+            max-width: 100%;
+            height: auto;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+        .controls {
+            width: 300px;
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .control-group {
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .control-group:last-child {
+            border-bottom: none;
+        }
+        .control-group h3 {
+            margin: 0 0 15px 0;
+            color: #333;
+            font-size: 16px;
+        }
+        .control-item {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #555;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: #ddd;
+            border-radius: 3px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #4CAF50;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: #4CAF50;
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+        }
+        .value-display {
+            display: inline-block;
+            background-color: #e0e0e0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 50px;
+            text-align: center;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .info {
+            background-color: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .highlight {
+            background-color: #fff3cd;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border: 1px solid #ffeaa7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>双端骨骼链控制系统演示 - 链鞭武器模拟</h1>
+        
+        <div class="info">
+            <strong>使用说明：</strong>拖动两端的红色节点来控制链条，就像双手握持链鞭一样。中间的骨骼会根据两端的位置自动调整，实现真实的物理效果。
+        </div>
+
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="canvas" width="800" height="600"></canvas>
+                <p style="text-align: center; color: #666; font-size: 12px; margin-top: 10px;">
+                    拖动两端的红色节点来控制链条
+                </p>
+            </div>
+
+            <div class="controls">
+                <div class="highlight">
+                    <strong>🎯 双端控制特性：</strong>
+                    <ul style="margin: 5px 0; padding-left: 20px; font-size: 13px;">
+                        <li>两端均可独立控制</li>
+                        <li>中间骨骼混合双向物理计算</li>
+                        <li>防止过度拉伸</li>
+                        <li>更稳定的物理表现</li>
+                    </ul>
+                </div>
+
+                <div class="control-group">
+                    <h3>🔧 基础参数</h3>
+                    
+                    <div class="control-item">
+                        <label>骨骼数量: <span class="value-display" id="boneCountValue">10</span></label>
+                        <input type="range" id="boneCount" min="5" max="20" value="10" step="1">
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>骨骼长度: <span class="value-display" id="boneLengthValue">30</span></label>
+                        <input type="range" id="boneLength" min="20" max="50" value="30" step="5">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>⚡ 物理参数</h3>
+                    
+                    <div class="control-item">
+                        <label>阻尼 (Damping): <span class="value-display" id="dampingValue">0.15</span></label>
+                        <input type="range" id="damping" min="0.01" max="0.5" value="0.15" step="0.01">
+                        <small style="color: #666;">控制运动阻力</small>
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>刚度 (Stiffness): <span class="value-display" id="stiffnessValue">0.9</span></label>
+                        <input type="range" id="stiffness" min="0.5" max="1.0" value="0.9" step="0.05">
+                        <small style="color: #666;">骨骼间约束强度</small>
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>重力 (Gravity): <span class="value-display" id="gravityValue">0.2</span></label>
+                        <input type="range" id="gravity" min="0" max="1" value="0.2" step="0.05">
+                    </div>
+                    
+                    <div class="control-item">
+                        <label>混合权重: <span class="value-display" id="blendWeightValue">1.0</span></label>
+                        <input type="range" id="blendWeight" min="0" max="1" value="1.0" step="0.05">
+                        <small style="color: #666;">正向/逆向计算的混合比例</small>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>🎯 显示选项</h3>
+                    
+                    <div class="control-item">
+                        <div class="checkbox-container">
+                            <input type="checkbox" id="showVelocity">
+                            <label for="showVelocity" style="margin: 0;">显示速度向量</label>
+                        </div>
+                    </div>
+                </div>
+
+                <button id="resetBtn">重置链条位置</button>
+                <button id="stretchBtn" style="background-color: #ff9800;">拉伸测试</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Handle high DPI displays
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        
+        // Set actual dimensions
+        canvas.width = 800 * dpr;
+        canvas.height = 600 * dpr;
+        
+        // Scale the context
+        ctx.scale(dpr, dpr);
+        
+        // Set display size
+        canvas.style.width = '800px';
+        canvas.style.height = '600px';
+
+        // Get control elements
+        const controls = {
+            boneCount: document.getElementById('boneCount'),
+            boneLength: document.getElementById('boneLength'),
+            damping: document.getElementById('damping'),
+            stiffness: document.getElementById('stiffness'),
+            gravity: document.getElementById('gravity'),
+            blendWeight: document.getElementById('blendWeight'),
+            showVelocity: document.getElementById('showVelocity'),
+            resetBtn: document.getElementById('resetBtn'),
+            stretchBtn: document.getElementById('stretchBtn')
+        };
+
+        // Value displays
+        const valueDisplays = {
+            boneCount: document.getElementById('boneCountValue'),
+            boneLength: document.getElementById('boneLengthValue'),
+            damping: document.getElementById('dampingValue'),
+            stiffness: document.getElementById('stiffnessValue'),
+            gravity: document.getElementById('gravityValue'),
+            blendWeight: document.getElementById('blendWeightValue')
+        };
+
+        // Physics parameters
+        let params = {
+            boneCount: 10,
+            boneLength: 30,
+            damping: 0.15,
+            stiffness: 0.9,
+            gravity: 0.2,
+            blendWeight: 1.0,
+            showVelocity: false
+        };
+
+        // Bone class for dual-end control
+        class Bone {
+            constructor(x, y, isEndBone = false, index = 0) {
+                this.x = x;
+                this.y = y;
+                this.oldX = x;
+                this.oldY = y;
+                this.forwardPos = { x, y };
+                this.backwardPos = { x, y };
+                this.isEndBone = isEndBone;
+                this.index = index;
+                this.radius = isEndBone ? 15 : 8;
+            }
+
+            updateForward(dt) {
+                if (this.isEndBone) return;
+
+                const velocityRetention = 1 - params.damping;
+                const velocityX = (this.x - this.oldX) * velocityRetention;
+                const velocityY = (this.y - this.oldY) * velocityRetention + params.gravity;
+
+                this.oldX = this.x;
+                this.oldY = this.y;
+
+                this.x += velocityX * dt;
+                this.y += velocityY * dt;
+
+                // Store forward position
+                this.forwardPos.x = this.x;
+                this.forwardPos.y = this.y;
+            }
+
+            updateBackward() {
+                // Store backward position (calculated from constraints)
+                this.backwardPos.x = this.x;
+                this.backwardPos.y = this.y;
+            }
+
+            blendPositions() {
+                if (!this.isEndBone) {
+                    // Blend forward and backward positions
+                    const blend = params.blendWeight;
+                    this.x = this.forwardPos.x * blend + this.backwardPos.x * (1 - blend);
+                    this.y = this.forwardPos.y * blend + this.backwardPos.y * (1 - blend);
+                }
+            }
+
+            getVelocity() {
+                return {
+                    x: this.x - this.oldX,
+                    y: this.y - this.oldY
+                };
+            }
+        }
+
+        // Chain management
+        let chain = [];
+        let draggingBone = null;
+        let hoveringBone = null;
+
+        function createChain() {
+            chain = [];
+            const centerX = 400;
+            const centerY = 300;
+            const totalLength = params.boneLength * (params.boneCount - 1);
+            const startX = centerX - totalLength / 2;
+            const endX = centerX + totalLength / 2;
+            const y = centerY;
+
+            for (let i = 0; i < params.boneCount; i++) {
+                const t = i / (params.boneCount - 1);
+                const x = startX + t * (endX - startX);
+                const isEndBone = (i === 0 || i === params.boneCount - 1);
+                const bone = new Bone(x, y, isEndBone, i);
+                chain.push(bone);
+            }
+        }
+
+        function applyForwardConstraints() {
+            // From first end to middle
+            for (let i = 1; i < Math.floor(chain.length / 2) + 1; i++) {
+                const bone1 = chain[i - 1];
+                const bone2 = chain[i];
+
+                const dx = bone2.x - bone1.x;
+                const dy = bone2.y - bone1.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance > 0) {
+                    const difference = params.boneLength - distance;
+                    const percent = (difference / distance) * params.stiffness;
+                    const offsetX = dx * percent;
+                    const offsetY = dy * percent;
+
+                    if (!bone1.isEndBone) {
+                        bone1.x -= offsetX * 0.5;
+                        bone1.y -= offsetY * 0.5;
+                    }
+                    bone2.x += offsetX * (bone1.isEndBone ? 1 : 0.5);
+                    bone2.y += offsetY * (bone1.isEndBone ? 1 : 0.5);
+                }
+                
+                bone2.forwardPos.x = bone2.x;
+                bone2.forwardPos.y = bone2.y;
+            }
+        }
+
+        function applyBackwardConstraints() {
+            // From second end to middle
+            for (let i = chain.length - 2; i >= Math.floor(chain.length / 2); i--) {
+                const bone1 = chain[i + 1];
+                const bone2 = chain[i];
+
+                const dx = bone2.x - bone1.x;
+                const dy = bone2.y - bone1.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance > 0) {
+                    const difference = params.boneLength - distance;
+                    const percent = (difference / distance) * params.stiffness;
+                    const offsetX = dx * percent;
+                    const offsetY = dy * percent;
+
+                    if (!bone1.isEndBone) {
+                        bone1.x -= offsetX * 0.5;
+                        bone1.y -= offsetY * 0.5;
+                    }
+                    bone2.x += offsetX * (bone1.isEndBone ? 1 : 0.5);
+                    bone2.y += offsetY * (bone1.isEndBone ? 1 : 0.5);
+                }
+                
+                bone2.backwardPos.x = bone2.x;
+                bone2.backwardPos.y = bone2.y;
+            }
+        }
+
+        function applyFinalConstraints() {
+            // Apply final constraints to maintain chain integrity
+            for (let iter = 0; iter < 3; iter++) {
+                for (let i = 1; i < chain.length; i++) {
+                    const bone1 = chain[i - 1];
+                    const bone2 = chain[i];
+
+                    const dx = bone2.x - bone1.x;
+                    const dy = bone2.y - bone1.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance > 0) {
+                        const difference = params.boneLength - distance;
+                        const percent = difference / distance / 2;
+                        const offsetX = dx * percent;
+                        const offsetY = dy * percent;
+
+                        if (!bone1.isEndBone) {
+                            bone1.x -= offsetX;
+                            bone1.y -= offsetY;
+                        }
+                        if (!bone2.isEndBone) {
+                            bone2.x += offsetX;
+                            bone2.y += offsetY;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Update controls
+        function updateControls() {
+            controls.boneCount.addEventListener('input', (e) => {
+                params.boneCount = parseInt(e.target.value);
+                valueDisplays.boneCount.textContent = params.boneCount;
+                createChain();
+            });
+
+            controls.boneLength.addEventListener('input', (e) => {
+                params.boneLength = parseInt(e.target.value);
+                valueDisplays.boneLength.textContent = params.boneLength;
+            });
+
+            controls.damping.addEventListener('input', (e) => {
+                params.damping = parseFloat(e.target.value);
+                valueDisplays.damping.textContent = params.damping.toFixed(2);
+            });
+
+            controls.stiffness.addEventListener('input', (e) => {
+                params.stiffness = parseFloat(e.target.value);
+                valueDisplays.stiffness.textContent = params.stiffness;
+            });
+
+            controls.gravity.addEventListener('input', (e) => {
+                params.gravity = parseFloat(e.target.value);
+                valueDisplays.gravity.textContent = params.gravity;
+            });
+
+            controls.blendWeight.addEventListener('input', (e) => {
+                params.blendWeight = parseFloat(e.target.value);
+                valueDisplays.blendWeight.textContent = params.blendWeight.toFixed(1);
+            });
+
+            controls.showVelocity.addEventListener('change', (e) => {
+                params.showVelocity = e.target.checked;
+            });
+
+            controls.resetBtn.addEventListener('click', createChain);
+            
+            controls.stretchBtn.addEventListener('click', () => {
+                // Stretch test - move ends apart
+                chain[0].x = 100;
+                chain[0].y = 300;
+                chain[chain.length - 1].x = 700;
+                chain[chain.length - 1].y = 300;
+            });
+        }
+
+        // Mouse events
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (e.clientX - rect.left) * (800 / rect.width);
+            const mouseY = (e.clientY - rect.top) * (600 / rect.height);
+
+            // Check end bones
+            for (const bone of chain) {
+                if (bone.isEndBone) {
+                    const dx = mouseX - bone.x;
+                    const dy = mouseY - bone.y;
+                    if (Math.sqrt(dx * dx + dy * dy) < bone.radius + 20) {
+                        draggingBone = bone;
+                        canvas.style.cursor = 'grabbing';
+                        break;
+                    }
+                }
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (e.clientX - rect.left) * (800 / rect.width);
+            const mouseY = (e.clientY - rect.top) * (600 / rect.height);
+
+            if (draggingBone) {
+                draggingBone.x = mouseX;
+                draggingBone.y = mouseY;
+                canvas.style.cursor = 'grabbing';
+            } else {
+                // Check hover
+                hoveringBone = null;
+                for (const bone of chain) {
+                    if (bone.isEndBone) {
+                        const dx = mouseX - bone.x;
+                        const dy = mouseY - bone.y;
+                        if (Math.sqrt(dx * dx + dy * dy) < bone.radius + 20) {
+                            hoveringBone = bone;
+                            canvas.style.cursor = 'grab';
+                            break;
+                        }
+                    }
+                }
+                if (!hoveringBone) {
+                    canvas.style.cursor = 'default';
+                }
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => {
+            draggingBone = null;
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            draggingBone = null;
+            hoveringBone = null;
+            canvas.style.cursor = 'default';
+        });
+
+        // Touch events
+        canvas.addEventListener('touchstart', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const touch = e.touches[0];
+            const touchX = (touch.clientX - rect.left) * (800 / rect.width);
+            const touchY = (touch.clientY - rect.top) * (600 / rect.height);
+
+            for (const bone of chain) {
+                if (bone.isEndBone) {
+                    const dx = touchX - bone.x;
+                    const dy = touchY - bone.y;
+                    if (Math.sqrt(dx * dx + dy * dy) < bone.radius + 30) {
+                        draggingBone = bone;
+                        e.preventDefault();
+                        break;
+                    }
+                }
+            }
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            if (draggingBone) {
+                const rect = canvas.getBoundingClientRect();
+                const touch = e.touches[0];
+                const touchX = (touch.clientX - rect.left) * (800 / rect.width);
+                const touchY = (touch.clientY - rect.top) * (600 / rect.height);
+                
+                draggingBone.x = touchX;
+                draggingBone.y = touchY;
+                e.preventDefault();
+            }
+        });
+
+        canvas.addEventListener('touchend', () => {
+            draggingBone = null;
+        });
+
+        // Drawing functions
+        function drawBone(bone) {
+            // Draw hover indicator for end bones
+            if (bone.isEndBone && (bone === hoveringBone || bone === draggingBone)) {
+                ctx.strokeStyle = 'rgba(255, 107, 107, 0.3)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([5, 5]);
+                ctx.beginPath();
+                ctx.arc(bone.x, bone.y, bone.radius + 20, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Draw bone
+            const gradient = ctx.createRadialGradient(
+                bone.x - 3, bone.y - 3, 0,
+                bone.x, bone.y, bone.radius
+            );
+            
+            if (bone.isEndBone) {
+                gradient.addColorStop(0, '#ff6b6b');
+                gradient.addColorStop(1, '#c92a2a');
+            } else {
+                const t = bone.index / (chain.length - 1);
+                const hue = 200 + t * 60; // Blue to purple gradient
+                gradient.addColorStop(0, `hsl(${hue}, 70%, 60%)`);
+                gradient.addColorStop(1, `hsl(${hue}, 70%, 40%)`);
+            }
+
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(bone.x, bone.y, bone.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw outline
+            ctx.strokeStyle = bone.isEndBone ? '#a61e1e' : '#1251a3';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Draw index for end bones
+            if (bone.isEndBone) {
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(bone.index === 0 ? 'A' : 'B', bone.x, bone.y);
+            }
+        }
+
+        function drawConnection(bone1, bone2) {
+            const gradient = ctx.createLinearGradient(bone1.x, bone1.y, bone2.x, bone2.y);
+            gradient.addColorStop(0, '#666');
+            gradient.addColorStop(1, '#888');
+            
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(bone1.x, bone1.y);
+            ctx.lineTo(bone2.x, bone2.y);
+            ctx.stroke();
+        }
+
+        function drawVelocityVector(bone) {
+            if (!params.showVelocity || bone.isEndBone) return;
+
+            const velocity = bone.getVelocity();
+            const scale = 20;
+            const vx = velocity.x * scale;
+            const vy = velocity.y * scale;
+
+            if (Math.sqrt(vx * vx + vy * vy) < 1) return;
+
+            ctx.strokeStyle = 'rgba(255, 152, 0, 0.8)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bone.x, bone.y);
+            ctx.lineTo(bone.x + vx, bone.y + vy);
+            ctx.stroke();
+
+            // Arrow head
+            const angle = Math.atan2(vy, vx);
+            const headLength = 8;
+            ctx.beginPath();
+            ctx.moveTo(bone.x + vx, bone.y + vy);
+            ctx.lineTo(
+                bone.x + vx - headLength * Math.cos(angle - Math.PI / 6),
+                bone.y + vy - headLength * Math.sin(angle - Math.PI / 6)
+            );
+            ctx.moveTo(bone.x + vx, bone.y + vy);
+            ctx.lineTo(
+                bone.x + vx - headLength * Math.cos(angle + Math.PI / 6),
+                bone.y + vy - headLength * Math.sin(angle + Math.PI / 6)
+            );
+            ctx.stroke();
+        }
+
+        // Animation loop
+        function animate() {
+            ctx.clearRect(0, 0, 800, 600);
+
+            // Update physics for middle bones
+            for (let i = 1; i < chain.length - 1; i++) {
+                chain[i].updateForward(1);
+            }
+
+            // Apply dual-end constraints
+            applyForwardConstraints();
+            applyBackwardConstraints();
+
+            // Blend positions for middle bones
+            for (let i = 1; i < chain.length - 1; i++) {
+                chain[i].blendPositions();
+            }
+
+            // Final constraint pass
+            applyFinalConstraints();
+
+            // Draw connections
+            for (let i = 1; i < chain.length; i++) {
+                drawConnection(chain[i - 1], chain[i]);
+            }
+
+            // Draw bones
+            chain.forEach(bone => {
+                drawBone(bone);
+                drawVelocityVector(bone);
+            });
+
+            // Draw instructions
+            ctx.fillStyle = '#666';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('拖动两端的红色节点 (A/B) 来控制链条', 20, 30);
+
+            // Chain length info
+            let totalLength = 0;
+            for (let i = 1; i < chain.length; i++) {
+                const dx = chain[i].x - chain[i - 1].x;
+                const dy = chain[i].y - chain[i - 1].y;
+                totalLength += Math.sqrt(dx * dx + dy * dy);
+            }
+            const expectedLength = params.boneLength * (chain.length - 1);
+            const stretchRatio = totalLength / expectedLength;
+            
+            ctx.fillStyle = stretchRatio > 1.1 ? '#f44336' : '#4CAF50';
+            ctx.fillText(`链条拉伸率: ${(stretchRatio * 100).toFixed(1)}%`, 20, 580);
+
+            requestAnimationFrame(animate);
+        }
+
+        // Initialize
+        updateControls();
+        createChain();
+        animate();
+    </script>
+</body>
+</html>
